@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildDashboard, parseFilters } from "./dashboard.js";
+import { parseFilters } from "../dto/dashboard-query.js";
+import { buildDashboard } from "./build-dashboard.js";
 import { errorRate, median } from "./metrics.js";
-import { loadDataset } from "./usage.js";
+import { loadDataset } from "../../usage/usage-dataset.provider.js";
 
 const dataset = loadDataset();
 const dashboard = (query = {}) =>

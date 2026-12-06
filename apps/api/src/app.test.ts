@@ -1,5 +1,4 @@
-import type { Server } from "node:http";
-import { Duplex } from "node:stream";
+import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 
@@ -11,34 +10,7 @@ describe("HTTP API", () => {
   });
   afterAll(async () => app?.close());
 
-  async function get(path: string) {
-    // Feed the real HTTP adapter through an in-memory connection so tests need no TCP port.
-    const server: Server = app.getHttpServer();
-    const response = await new Promise<string>((resolve, reject) => {
-      const chunks: Buffer[] = [];
-      let sent = false;
-      const socket = new Duplex({
-        read() {
-          if (sent) return;
-          sent = true;
-          this.push(
-            `GET ${path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n`,
-          );
-        },
-        write(chunk, _encoding, done) {
-          chunks.push(Buffer.from(chunk));
-          done();
-        },
-      });
-      socket.once("error", reject);
-      socket.once("finish", () =>
-        resolve(Buffer.concat(chunks).toString("utf8")),
-      );
-      server.emit("connection", socket);
-    });
-    const [head, body] = response.split("\r\n\r\n");
-    return { status: Number(head.split(" ")[1]), body: JSON.parse(body) };
-  }
+  const get = (path: string) => request(app.getHttpServer()).get(path);
 
   it("serves the historical bounds and all normalized services", async () => {
     const { status, body } = await get("/api/metadata");

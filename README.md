@@ -23,6 +23,7 @@ For development, run `npm run dev` and open [Vite](http://localhost:5173). Vite 
 - Start with request volume, traffic-weighted error rate, and valid usage cost.
 - Review the highest-priority alert and its two comparison windows. **Investigate** narrows the charts, cards, and table to that service. The alert includes the latest daily reading when available.
 - Combine service, inclusive date bounds from the calendar pickers, and case-insensitive service or region search. The 7-, 14-, and 30-day presets end on the dataset’s most recent date.
+- Share the dashboard URL to restore `service`, `from`, `to`, and `search` on another browser. Back and Forward restore prior selections. Defaults stay out of the URL, and consecutive search keystrokes share one history entry.
 - Use the theme switch in the header to choose light or dark. Service Pulse follows your system appearance until you choose a mode, then saves that choice in your browser.
 - Compare daily error rates and per-service daily p95, sort the service table, or expand **Data quality** for the whole-source audit. Missing values appear as gaps in the chart and as unavailable values in the table.
 
@@ -32,9 +33,11 @@ For development, run `npm run dev` and open [Vite](http://localhost:5173). Vite 
 | --- | --- |
 | `apps/api` | NestJS with the Express adapter. Loads the JSON once, validates with Zod, cleans and groups observations, and calculates dashboard responses. |
 | `apps/web` | Vite, React, Tailwind CSS, shadcn/ui source components, Lucide, and Recharts. Keeps filter and chart controls mounted, caches API responses with TanStack Query, and renders dashboard states. |
-| `packages/contracts` | Shared TypeScript response types and UTC date arithmetic. |
+| `packages/contracts` | Shared API types, date arithmetic, service identifiers, and filter limits. |
 
-Turborepo builds the shared workspace before its consumers and coordinates builds and checks. The read-only fixture is small enough to keep in memory, and the page’s filters fit in React state. TanStack Query keys responses by the applied service, search, and dates. Results stay fresh for ten minutes, and unused entries expire after thirty. Search waits 220 ms after the last edit, obsolete requests are canceled, and slow updates show skeletons inside the KPI values. The current charts and table stay mounted with the previous results until the new response arrives.
+Turborepo builds the shared workspace before its consumers and coordinates builds and checks. The React app separates route composition in `pages/` from reusable UI, hooks, configuration and query options in `lib/`, frontend types, and pure utilities. The URL owns filter state. TanStack Query keys responses by the applied service, search, and dates. Results stay fresh for ten minutes, and unused entries expire after thirty. Search waits 220 ms after the last edit, obsolete requests are canceled, and slow updates show skeletons inside the KPI values. The current charts and table stay mounted with the previous results until the new response arrives.
+
+In NestJS, the `usage/` module loads and normalizes the fixture once and exports the dataset provider. The `dashboard/` module validates incoming filters in a query pipe and computes results with pure analytics functions. Bootstrap and runtime configuration sit outside both modules.
 
 The application has two endpoints.
 
@@ -88,14 +91,14 @@ npm run build
 
 Vitest covers cleanup and fixture counts, weighted aggregation, zero denominators, filter intersections, chart gaps, alert thresholds and coverage, and HTTP response semantics through the Nest adapter.
 
-Run the browser regressions against the production build with:
+Run the browser regressions against the production build.
 
 ```sh
 npx playwright install chromium
 npm run test:browser
 ```
 
-Playwright checks DOM continuity during delayed requests, cache reuse, request cancellation, search debouncing, error recovery, keyboard-operated dropdowns and calendars, timezone-safe date filtering, persisted theme preferences, and layout at 390 px. The screenshot was taken from the running app.
+Playwright checks DOM continuity during delayed requests, cache reuse, request cancellation, search debouncing, error recovery, keyboard-operated dropdowns and calendars, timezone-safe date filtering, filter links and browser history, persisted theme preferences, and layout at 390 px. The screenshot was taken from the running app.
 
 ## Codex use and next improvement
 

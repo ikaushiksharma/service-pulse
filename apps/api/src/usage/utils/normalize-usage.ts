@@ -1,20 +1,13 @@
-import { readFileSync } from "node:fs";
-import {
-  type DataQualityReport,
-  type Metadata,
-  type ObservationKey,
-  type QualityIssue,
-  type ServiceIdentity,
-  shiftDate,
+import type {
+  DataQualityReport,
+  ObservationKey,
+  QualityIssue,
+  ServiceIdentity,
 } from "@service-pulse/contracts";
+import { shiftDate } from "@service-pulse/contracts/utils/date";
+import { serviceKey } from "@service-pulse/contracts/utils/service-key";
 import { z } from "zod";
-
-export interface UsageRecord extends ObservationKey {
-  requests: number;
-  errors: number;
-  p95Ms: number | null;
-  costCents: number | null;
-}
+import type { Dataset, UsageRecord } from "../types/usage.js";
 
 const identifier = z
   .string()
@@ -42,16 +35,7 @@ interface SourceRow {
   number: number;
 }
 
-export interface Dataset {
-  metadata: Metadata;
-  records: UsageRecord[];
-  quality: DataQualityReport;
-}
-
 const metric = z.number().nonnegative();
-
-export const serviceKey = ({ service, region }: ServiceIdentity) =>
-  `${service}/${region}`;
 
 function observationKey({
   date,
@@ -254,10 +238,4 @@ export function normalizeUsage(input: unknown): Dataset {
       dateRange: { min, max },
     },
   };
-}
-
-// Both src/ and dist/ sit at the same depth in the API workspace.
-export function loadDataset(): Dataset {
-  const source = new URL("../../../data/service-usage.json", import.meta.url);
-  return normalizeUsage(JSON.parse(readFileSync(source, "utf8")));
 }

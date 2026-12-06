@@ -1,7 +1,5 @@
-import type {
-  DashboardResponse,
-  ServiceIdentity,
-} from "@service-pulse/contracts";
+import type { DashboardResponse } from "@service-pulse/contracts";
+import { serviceKey } from "@service-pulse/contracts/utils/service-key";
 import { memo, useId, useMemo, useState } from "react";
 import {
   CartesianGrid,
@@ -26,7 +24,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { latency, longDate, rate, count, shortDate } from "@/lib/format";
+import type { TrendPoint, TrendSeries } from "@/types/dashboard";
+import { latency, longDate, rate, count, shortDate } from "@/utils/format";
 
 const colors = [
   "var(--chart-1)",
@@ -40,24 +39,13 @@ const colors = [
 ];
 const comparisonColor = "var(--chart-comparison)";
 const fleetColor = "var(--chart-fleet)";
-const idOf = ({ service, region }: ServiceIdentity) => `${service}/${region}`;
-
-interface Series {
-  name: string;
-  key: string;
-  color: string;
-  dashed?: boolean;
-}
-
-type Point = { date: string; values: Record<string, number | null> };
-
 const TrendChart = memo(function TrendChart({
   data,
   series,
   unit,
 }: {
-  data: Point[];
-  series: Series[];
+  data: TrendPoint[];
+  series: TrendSeries[];
   unit: "%" | "ms";
 }) {
   const formatted = unit === "%" ? rate : latency;
@@ -134,7 +122,7 @@ const TrendChart = memo(function TrendChart({
               <Line
                 key={line.key}
                 name={line.name}
-                dataKey={(row: Point) => row.values[line.key] ?? null}
+                dataKey={(row: TrendPoint) => row.values[line.key] ?? null}
                 type="linear"
                 stroke={line.color}
                 strokeWidth={2}
@@ -152,7 +140,7 @@ const TrendChart = memo(function TrendChart({
   );
 });
 
-function Legend({ series }: { series: Series[] }) {
+function Legend({ series }: { series: TrendSeries[] }) {
   return (
     <ul className="chart-legend" aria-label="Chart series">
       {series.map((line) => (
@@ -180,7 +168,7 @@ function SeriesSelect({
   id: string;
   label: string;
   value: string;
-  options: Series[];
+  options: TrendSeries[];
   defaultLabel: string;
   onChange: (value: string) => void;
 }) {
@@ -223,9 +211,9 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
     for (const { service } of services)
       counts.set(service, (counts.get(service) ?? 0) + 1);
     return services
-      .toSorted((a, b) => idOf(a).localeCompare(idOf(b)))
+      .toSorted((a, b) => serviceKey(a).localeCompare(serviceKey(b)))
       .map((row, index) => ({
-        key: idOf(row),
+        key: serviceKey(row),
         name:
           (counts.get(row.service) ?? 0) > 1
             ? `${row.service} / ${row.region}`
@@ -233,7 +221,7 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
         color: colors[index % colors.length],
       }));
   }, [services]);
-  const suggested = insights[0] ? idOf(insights[0]) : "";
+  const suggested = insights[0] ? serviceKey(insights[0]) : "";
   const comparison =
     errorChoice !== null &&
     (errorChoice === "" || available.some(({ key }) => key === errorChoice))
@@ -246,7 +234,7 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
     available.length === 1 ? available[0].name : "Selected services";
   const comparisonName = available.find(({ key }) => key === comparison)?.name;
   const errorLines = useMemo(() => {
-    const fleet: Series = {
+    const fleet: TrendSeries = {
       name: fleetName,
       key: "overall",
       color: fleetColor,
@@ -276,7 +264,7 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
         date: day.date,
         values: {
           ...Object.fromEntries(
-            day.services.map((row) => [idOf(row), row.errorRate]),
+            day.services.map((row) => [serviceKey(row), row.errorRate]),
           ),
           overall: day.errorRate,
         },
@@ -288,7 +276,7 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
       trends.map((day) => ({
         date: day.date,
         values: Object.fromEntries(
-          day.services.map((row) => [idOf(row), row.p95Ms]),
+          day.services.map((row) => [serviceKey(row), row.p95Ms]),
         ),
       })),
     [trends],

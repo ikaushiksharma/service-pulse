@@ -1,8 +1,10 @@
-import { shiftDate } from "@service-pulse/contracts";
+import { shiftDate } from "@service-pulse/contracts/utils/date";
 import { describe, expect, it } from "vitest";
-import { buildDashboard, parseFilters } from "./dashboard.js";
+import { parseFilters } from "../dto/dashboard-query.js";
+import { buildDashboard } from "./build-dashboard.js";
 import { compareService, comparisonDates } from "./insights.js";
-import { loadDataset, type UsageRecord } from "./usage.js";
+import type { UsageRecord } from "../../usage/types/usage.js";
+import { loadDataset } from "../../usage/usage-dataset.provider.js";
 
 const previous = { from: "2026-10-17", to: "2026-10-23" };
 const current = { from: "2026-10-24", to: "2026-10-30" };

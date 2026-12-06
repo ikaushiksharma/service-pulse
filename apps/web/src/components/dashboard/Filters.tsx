@@ -1,8 +1,5 @@
-import {
-  type Filters,
-  type Metadata,
-  shiftDate,
-} from "@service-pulse/contracts";
+import type { Filters, Metadata } from "@service-pulse/contracts";
+import { SEARCH_MAX_LENGTH } from "@service-pulse/contracts/utils/filters";
 import { RotateCcw, Search } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,14 +16,14 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-const presets = [7, 14, 30] as const;
-const ALL = "/";
-export const serviceSelectId = "service-filter";
+import type { UpdateFilters } from "@/types/dashboard";
+import {
+  DATE_PRESETS,
+  presetStart,
+  SERVICE_FILTER_ID,
+} from "@/utils/dashboard-filters";
 
-export function presetStart({ dateRange }: Metadata, days: number) {
-  const start = shiftDate(dateRange.max, 1 - days);
-  return start > dateRange.min ? start : dateRange.min;
-}
+const ALL = "/";
 
 export function DashboardFilters({
   filters,
@@ -38,28 +35,30 @@ export function DashboardFilters({
   filters: Filters;
   metadata: Metadata;
   invalid: string | null;
-  onChange: (changes: Partial<Filters>) => void;
+  onChange: UpdateFilters;
   onReset: () => void;
 }) {
   const id = useId();
   const to = metadata.dateRange.max;
   const preset =
     filters.to === to
-      ? presets.findLast((days) => filters.from === presetStart(metadata, days))
+      ? DATE_PRESETS.findLast(
+          (days) => filters.from === presetStart(metadata, days),
+        )
       : undefined;
 
   return (
     <section aria-label="Dashboard filters" className="filter-panel">
       <FieldGroup className="filter-fields">
         <Field className="filter-field">
-          <FieldLabel htmlFor={serviceSelectId}>Service</FieldLabel>
+          <FieldLabel htmlFor={SERVICE_FILTER_ID}>Service</FieldLabel>
           <Select
             value={filters.service || ALL}
             onValueChange={(service) =>
               onChange({ service: service === ALL ? "" : service })
             }
           >
-            <SelectTrigger id={serviceSelectId} className="w-full">
+            <SelectTrigger id={SERVICE_FILTER_ID} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper" align="start">
@@ -84,7 +83,7 @@ export function DashboardFilters({
             <Input
               id={`${id}-search`}
               type="search"
-              maxLength={100}
+              maxLength={SEARCH_MAX_LENGTH}
               className="pl-9"
               placeholder="Name or region"
               value={filters.search}
@@ -126,7 +125,7 @@ export function DashboardFilters({
               onChange({ from: presetStart(metadata, Number(days)), to });
           }}
         >
-          {presets.map((days) => (
+          {DATE_PRESETS.map((days) => (
             <ToggleGroupItem key={days} value={String(days)}>
               {days} days
             </ToggleGroupItem>

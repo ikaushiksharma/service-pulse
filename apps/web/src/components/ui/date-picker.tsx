@@ -9,7 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { longDate } from "@/lib/format";
+import { longDate } from "@/utils/format";
 
 const loadCalendar = () =>
   import("@/components/ui/calendar").then(({ Calendar }) => ({

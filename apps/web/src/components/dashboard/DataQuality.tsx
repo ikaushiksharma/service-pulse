@@ -1,7 +1,7 @@
 import type { DataQualityReport, QualityCode } from "@service-pulse/contracts";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { shortDate } from "@/lib/format";
+import { shortDate } from "@/utils/format";
 
 const labels: Record<QualityCode, string> = {
   invalid_record: "Invalid record",

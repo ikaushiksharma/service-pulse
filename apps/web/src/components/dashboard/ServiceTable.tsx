@@ -2,16 +2,11 @@ import type { ServiceSummary, Trend } from "@service-pulse/contracts";
 import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { count, currency, latency, rate } from "@/lib/format";
+import type { ServiceSort, ServiceSortKey } from "@/types/dashboard";
+import { count, currency, latency, rate } from "@/utils/format";
 
-type SortKey =
-  | "totalRequests"
-  | "totalErrors"
-  | "errorRate"
-  | "medianDailyP95Ms"
-  | "totalCostUsd";
 const columns: {
-  key: SortKey;
+  key: ServiceSortKey;
   label: string;
   format: (value: number | null) => string;
 }[] = [
@@ -46,10 +41,7 @@ export function ServiceTable({
   services: ServiceSummary[];
   onInvestigate: (service: string) => void;
 }) {
-  const [sort, setSort] = useState<{
-    key: SortKey;
-    direction: "ascending" | "descending";
-  }>();
+  const [sort, setSort] = useState<ServiceSort>();
   const rows = services.toSorted((a, b) => {
     if (!sort) {
       const aPriority = a.severity ? priority[a.severity] : 0;

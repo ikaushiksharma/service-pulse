@@ -1,5 +1,5 @@
 import type { Summary } from "@service-pulse/contracts";
-import type { UsageRecord } from "./usage.js";
+import type { UsageRecord } from "../../usage/types/usage.js";
 
 export function errorRate(errors: number, requests: number): number | null {
   return requests > 0 ? (errors / requests) * 100 : null;

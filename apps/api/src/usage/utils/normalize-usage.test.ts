@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { loadDataset, normalizeUsage } from "./usage.js";
+import { loadDataset } from "../usage-dataset.provider.js";
+import { normalizeUsage } from "./normalize-usage.js";
 
 const base = {
   date: "2026-10-02",

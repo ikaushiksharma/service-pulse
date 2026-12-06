@@ -1,13 +1,13 @@
-import {
-  type ComparisonWindow,
-  type DateWindow,
-  type Filters,
-  type ServiceInsight,
-  type Trend,
-  shiftDate,
+import type {
+  ComparisonWindow,
+  DateWindow,
+  Filters,
+  ServiceInsight,
+  Trend,
 } from "@service-pulse/contracts";
+import { shiftDate } from "@service-pulse/contracts/utils/date";
 import { errorRate, median } from "./metrics.js";
-import type { UsageRecord } from "./usage.js";
+import type { UsageRecord } from "../../usage/types/usage.js";
 
 const WINDOW_DAYS = 7;
 const MIN_OBSERVATIONS = 5;

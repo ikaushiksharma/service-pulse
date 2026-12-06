@@ -7,6 +7,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./utils/date": {
+      "types": "./dist/utils/date.d.ts",
+      "default": "./dist/utils/date.js"
+    },
+    "./utils/service-key": {
+      "types": "./dist/utils/service-key.d.ts",
+      "default": "./dist/utils/service-key.js"
+    },
+    "./utils/filters": {
+      "types": "./dist/utils/filters.d.ts",
+      "default": "./dist/utils/filters.js"
     }
   },
   "scripts": {

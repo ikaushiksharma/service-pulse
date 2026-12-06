@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { memo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { count, currency, rate, shortCount } from "@/lib/format";
+import { count, currency, rate, shortCount } from "@/utils/format";
 
 const tiles = [
   { label: "Error rate", icon: Activity },
