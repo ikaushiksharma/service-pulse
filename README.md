@@ -2,15 +2,17 @@
 
 Service Pulse is the first page an operations lead opens to review traffic, reliability, latency, and spend across eight services. The supplied dataset covers October 1–30, 2026. The dashboard starts with all 30 days and ranks recent deterioration so the lead can pick a service to investigate.
 
+![Service Pulse showing the 30-day summary, the search alert, and daily trends](docs/dashboard.png)
+
 ## Quick start
 
-Use Node.js 22.13+ on the 22.x line, or Node.js 24+. From the repository root, run:
+Use Node.js 22.13+ on the 22.x line, 24.x, or 26+. Run this from the repository root.
 
 ```sh
 npm ci && npm start
 ```
 
-Open [the dashboard](http://127.0.0.1:3000). Nest serves the compiled dashboard and REST API from the same port. There are no application credentials or services to configure.
+Open [the dashboard](http://127.0.0.1:3000). Nest serves the compiled dashboard and REST API from the same port. There are no application credentials or services to configure. Set `HOST` and `PORT` if you need to change the default address.
 
 For development, run `npm run dev` and open [Vite](http://localhost:5173). Vite proxies `/api` to Nest on port 3001. The API rebuilds and restarts when its source changes.
 
@@ -26,10 +28,12 @@ For development, run `npm run dev` and open [Vite](http://localhost:5173). Vite 
 | Workspace | Responsibility |
 | --- | --- |
 | `apps/api` | NestJS with the Express adapter. Loads the JSON once, validates with Zod, cleans and groups observations, and calculates dashboard responses. |
-| `apps/web` | Vite, React, Tailwind CSS, shadcn/ui source components, Lucide, and Recharts. Manages filters and sorting, aborts stale requests, and renders dashboard states. |
+| `apps/web` | Vite, React, Tailwind CSS, shadcn/ui source components, Lucide, and Recharts. Keeps filter and chart controls mounted, caches API responses with TanStack Query, and renders dashboard states. |
 | `packages/contracts` | Shared TypeScript response types and UTC date arithmetic. |
 
-Turborepo builds the shared workspace before its consumers and coordinates builds and checks. The read-only fixture is small enough to keep in memory, and the page’s filters fit in React state. The application has two endpoints.
+Turborepo builds the shared workspace before its consumers and coordinates builds and checks. The read-only fixture is small enough to keep in memory, and the page’s filters fit in React state. TanStack Query keys responses by the applied service, search, and dates. Results stay fresh for ten minutes, and unused entries expire after thirty. Search waits 220 ms after the last edit, obsolete requests are canceled, and slow updates show skeletons inside the KPI values. The current charts and table stay mounted with the previous results until the new response arrives.
+
+The application has two endpoints.
 
 - `GET /api/metadata` returns normalized service names and dataset date bounds.
 - `GET /api/dashboard?service=search&from=2026-10-24&to=2026-10-30` returns the applied filters, KPIs, trends, service summaries, insights, comparison windows, and the whole-source quality report. The optional `search` parameter matches a service or region substring. Invalid dates, reversed ranges, repeated parameters, and unknown services return HTTP 400. A valid query with no matches returns HTTP 200 with empty collections and unavailable rates and cost.
@@ -79,12 +83,19 @@ npm run typecheck
 npm run build
 ```
 
-Vitest covers cleanup and fixture counts, weighted aggregation, zero denominators, filter intersections, chart gaps, alert thresholds and coverage, and actual HTTP response semantics through the Nest adapter. The production React bundle was exercised against the in-memory HTTP adapter for filters, sorting, investigation, request races, retry, and quality disclosure.
+Vitest covers cleanup and fixture counts, weighted aggregation, zero denominators, filter intersections, chart gaps, alert thresholds and coverage, and HTTP response semantics through the Nest adapter.
 
-A live visual browser pass and screenshot are pending. The managed build session denied binding a local TCP port and launching the browser. The npm lockfile is checked in. A clean dependency download still needs verification from a shell with registry access.
+Run the browser regressions against the production build with:
+
+```sh
+npx playwright install chromium
+npm run test:browser
+```
+
+Playwright checks DOM continuity during delayed requests, cache reuse, request cancellation, search debouncing, error recovery, keyboard-operated dropdowns, and layout at 390 px. The screenshot was taken from the running app.
 
 ## Codex use and next improvement
 
-Codex inspected the fixture and drafted an implementation plan. An Astra planning review challenged how date presets should interact with alert baselines. During implementation, Codex validated key totals independently of the application, added regression tests, and exercised the production bundle against the HTTP adapter.
+Codex inspected the fixture and drafted an implementation plan. An Astra planning review challenged how date presets should interact with alert baselines. During implementation, Codex validated key totals independently of the application, added regression tests, and exercised the production bundle against the HTTP adapter. The frontend review used the Vercel React guidelines to move requests into a shared cache, memoize expensive result panels, and keep Recharts in a separate chunk.
 
 The next improvement would be service-specific SLOs and historical baselines. The current fixed thresholds are easy to audit, but the same change can carry different operational risk for a gateway and a batch-reporting service.

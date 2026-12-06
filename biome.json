@@ -1,7 +1,13 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
   "files": {
-    "includes": ["apps/**", "packages/**", "!**/dist"]
+    "includes": [
+      "apps/**",
+      "packages/**",
+      "tests/**",
+      "playwright.config.ts",
+      "!**/dist"
+    ]
   },
   "linter": {
     "enabled": true,

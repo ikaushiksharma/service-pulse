@@ -2,7 +2,7 @@ import type {
   DashboardResponse,
   ServiceIdentity,
 } from "@service-pulse/contracts";
-import { useId, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -18,8 +18,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { NativeSelect } from "@/components/ui/input";
-import { latency, longDate, rate, shortCount, shortDate } from "@/lib/format";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { latency, longDate, rate, count, shortDate } from "@/lib/format";
 
 const colors = [
   "#3268d4",
@@ -31,7 +38,8 @@ const colors = [
   "#b34468",
   "#536780",
 ];
-const comparisonColor = "#ba5029";
+const comparisonColor = "#b43d50";
+const fleetColor = "#385dcb";
 const idOf = ({ service, region }: ServiceIdentity) => `${service}/${region}`;
 
 interface Series {
@@ -43,7 +51,7 @@ interface Series {
 
 type Point = { date: string; values: Record<string, number | null> };
 
-function TrendChart({
+const TrendChart = memo(function TrendChart({
   data,
   series,
   unit,
@@ -65,7 +73,7 @@ function TrendChart({
   }
   return (
     <div className="plot">
-      <ResponsiveContainer width="100%" height={185} minWidth={0}>
+      <ResponsiveContainer width="100%" height={215} minWidth={0}>
         <LineChart
           data={data}
           margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
@@ -73,13 +81,13 @@ function TrendChart({
         >
           <CartesianGrid
             stroke="var(--chart-grid)"
-            strokeDasharray="3 4"
+            strokeDasharray="3 5"
             vertical={false}
           />
           <XAxis
             dataKey="date"
             tickFormatter={shortDate}
-            minTickGap={25}
+            minTickGap={23}
             tickMargin={10}
             tickLine={false}
             axisLine={false}
@@ -96,7 +104,7 @@ function TrendChart({
             fontSize={11}
             stroke="var(--muted-foreground)"
             tickFormatter={(value: number) =>
-              unit === "%" ? `${value}%` : `${shortCount(value)} ms`
+              unit === "%" ? `${value}%` : count(value)
             }
           />
           <Tooltip
@@ -108,7 +116,9 @@ function TrendChart({
             }
             contentStyle={{
               borderColor: "var(--border)",
-              borderRadius: 8,
+              borderRadius: 9,
+              background: "var(--card)",
+              boxShadow: "0 4px 16px #18223b13",
               fontSize: 12,
             }}
           />
@@ -139,7 +149,7 @@ function TrendChart({
       </ResponsiveContainer>
     </div>
   );
-}
+});
 
 function Legend({ series }: { series: Series[] }) {
   return (
@@ -158,31 +168,70 @@ function Legend({ series }: { series: Series[] }) {
   );
 }
 
+function SeriesSelect({
+  id,
+  label,
+  value,
+  options,
+  defaultLabel,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: Series[];
+  defaultLabel: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="chart-choice">
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <Select
+        disabled={options.length < 2}
+        value={value || "all"}
+        onValueChange={(key) => onChange(key === "all" ? "" : key)}
+      >
+        <SelectTrigger id={id} size="sm" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper" align="end">
+          <SelectGroup>
+            <SelectItem value="all">{defaultLabel}</SelectItem>
+            {options.map(({ key, name }) => (
+              <SelectItem key={key} value={key}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 export default function TrendCharts({ data }: { data: DashboardResponse }) {
   const comparisonId = useId();
   const latencyId = useId();
   const [errorChoice, setErrorChoice] = useState<string | null>(null);
   const [latencyChoice, setLatencyChoice] = useState("");
   const { services, insights, trends } = data;
-  const repeated = new Set(
-    services
-      .filter((row, _, all) =>
-        all.some(
-          (other) =>
-            other.service === row.service && other.region !== row.region,
-        ),
-      )
-      .map((row) => row.service),
-  );
-  const available = [...services]
-    .sort((a, b) => idOf(a).localeCompare(idOf(b)))
-    .map((row, index) => ({
-      key: idOf(row),
-      name: repeated.has(row.service)
-        ? `${row.service} / ${row.region}`
-        : row.service,
-      color: colors[index % colors.length],
-    }));
+  const available = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { service } of services)
+      counts.set(service, (counts.get(service) ?? 0) + 1);
+    return services
+      .toSorted((a, b) => idOf(a).localeCompare(idOf(b)))
+      .map((row, index) => ({
+        key: idOf(row),
+        name:
+          (counts.get(row.service) ?? 0) > 1
+            ? `${row.service} / ${row.region}`
+            : row.service,
+        color: colors[index % colors.length],
+      }));
+  }, [services]);
   const suggested = insights[0] ? idOf(insights[0]) : "";
   const comparison =
     errorChoice !== null &&
@@ -195,11 +244,15 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
   const fleetName =
     available.length === 1 ? available[0].name : "Selected services";
   const comparisonName = available.find(({ key }) => key === comparison)?.name;
-  const errorSeries = [{ name: fleetName, key: "overall", color: colors[0] }];
-  const errorLines: Series[] =
-    available.length > 1 && comparisonName
+  const errorLines = useMemo(() => {
+    const fleet: Series = {
+      name: fleetName,
+      key: "overall",
+      color: fleetColor,
+    };
+    return available.length > 1 && comparisonName
       ? [
-          ...errorSeries,
+          fleet,
           {
             name: comparisonName,
             key: comparison,
@@ -207,25 +260,38 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
             dashed: true,
           },
         ]
-      : errorSeries;
-  const latencyLines = latencyFilter
-    ? available.filter(({ key }) => key === latencyFilter)
-    : available;
-  const errors = trends.map((day) => ({
-    date: day.date,
-    values: {
-      ...Object.fromEntries(
-        day.services.map((row) => [idOf(row), row.errorRate]),
-      ),
-      overall: day.errorRate,
-    },
-  }));
-  const latencies = trends.map((day) => ({
-    date: day.date,
-    values: Object.fromEntries(
-      day.services.map((row) => [idOf(row), row.p95Ms]),
-    ),
-  }));
+      : [fleet];
+  }, [available.length, comparison, comparisonName, fleetName]);
+  const latencyLines = useMemo(
+    () =>
+      latencyFilter
+        ? available.filter(({ key }) => key === latencyFilter)
+        : available,
+    [available, latencyFilter],
+  );
+  const errors = useMemo(
+    () =>
+      trends.map((day) => ({
+        date: day.date,
+        values: {
+          ...Object.fromEntries(
+            day.services.map((row) => [idOf(row), row.errorRate]),
+          ),
+          overall: day.errorRate,
+        },
+      })),
+    [trends],
+  );
+  const latencies = useMemo(
+    () =>
+      trends.map((day) => ({
+        date: day.date,
+        values: Object.fromEntries(
+          day.services.map((row) => [idOf(row), row.p95Ms]),
+        ),
+      })),
+    [trends],
+  );
 
   return (
     <section aria-labelledby="trends-heading" className="dashboard-section">
@@ -237,27 +303,16 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
           <CardHeader className="chart-header">
             <div>
               <CardTitle>Daily error rate</CardTitle>
-              <CardDescription>Weighted by requests</CardDescription>
+              <CardDescription>Failures as a share of requests</CardDescription>
             </div>
-            {available.length > 1 && (
-              <div className="chart-choice">
-                <label className="sr-only" htmlFor={comparisonId}>
-                  Compare error rate with
-                </label>
-                <NativeSelect
-                  id={comparisonId}
-                  value={comparison}
-                  onChange={(event) => setErrorChoice(event.target.value)}
-                >
-                  <option value="">Compare service</option>
-                  {available.map(({ key, name }) => (
-                    <option key={key} value={key}>
-                      {name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-            )}
+            <SeriesSelect
+              id={comparisonId}
+              label="Compare error rate with"
+              value={comparison}
+              options={available}
+              defaultLabel="Overall only"
+              onChange={setErrorChoice}
+            />
           </CardHeader>
           <TrendChart data={errors} series={errorLines} unit="%" />
           <Legend series={errorLines} />
@@ -266,27 +321,18 @@ export default function TrendCharts({ data }: { data: DashboardResponse }) {
           <CardHeader className="chart-header">
             <div>
               <CardTitle>Daily p95 latency</CardTitle>
-              <CardDescription>Per service and region</CardDescription>
+              <CardDescription>
+                Milliseconds by service and region
+              </CardDescription>
             </div>
-            {available.length > 1 && (
-              <div className="chart-choice">
-                <label className="sr-only" htmlFor={latencyId}>
-                  Show latency for
-                </label>
-                <NativeSelect
-                  id={latencyId}
-                  value={latencyFilter}
-                  onChange={(event) => setLatencyChoice(event.target.value)}
-                >
-                  <option value="">All series</option>
-                  {available.map(({ key, name }) => (
-                    <option key={key} value={key}>
-                      {name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-            )}
+            <SeriesSelect
+              id={latencyId}
+              label="Show latency for"
+              value={latencyFilter}
+              options={available}
+              defaultLabel="All series"
+              onChange={setLatencyChoice}
+            />
           </CardHeader>
           <TrendChart data={latencies} series={latencyLines} unit="ms" />
           <Legend series={latencyLines} />

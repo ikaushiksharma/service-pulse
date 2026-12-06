@@ -4,54 +4,86 @@ import {
   ChartNoAxesColumnIncreasing,
   CircleDollarSign,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { memo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { count, currency, rate, shortCount } from "@/lib/format";
 
-export function SummaryCards({ summary }: { summary: Summary }) {
-  const metrics = [
-    {
-      label: "Error rate",
-      icon: Activity,
-      value: rate(summary.errorRate),
-      detail:
-        summary.errorRate === null
-          ? "No request volume"
-          : `${count(summary.totalErrors)} failed requests`,
-    },
-    {
-      label: "Requests",
-      icon: ChartNoAxesColumnIncreasing,
-      value: shortCount(summary.totalRequests),
-      title: `${count(summary.totalRequests)} requests`,
-      detail: `${count(summary.observationCount)} service-day observations`,
-    },
-    {
-      label: "Usage cost",
-      icon: CircleDollarSign,
-      value: currency(summary.totalCostUsd),
-      detail: summary.costExcludedCount
-        ? `${summary.costExcludedCount} cost ${summary.costExcludedCount === 1 ? "value" : "values"} excluded`
-        : "Gross usage cost in USD",
-    },
-  ];
+const tiles = [
+  { label: "Error rate", icon: Activity },
+  { label: "Requests", icon: ChartNoAxesColumnIncreasing },
+  { label: "Usage cost", icon: CircleDollarSign },
+] as const;
+
+export const SummaryCards = memo(function SummaryCards({
+  summary,
+  loading = false,
+}: {
+  summary?: Summary;
+  loading?: boolean;
+}) {
+  const values = summary
+    ? [
+        {
+          value: rate(summary.errorRate),
+          detail:
+            summary.errorRate === null
+              ? "No request volume"
+              : `${count(summary.totalErrors)} failed requests`,
+        },
+        {
+          value: summary.observationCount
+            ? shortCount(summary.totalRequests)
+            : "—",
+          title: `${count(summary.totalRequests)} requests`,
+          detail: `${count(summary.observationCount)} service-day observations`,
+        },
+        {
+          value: currency(summary.totalCostUsd),
+          detail: summary.costExcludedCount
+            ? `${summary.costExcludedCount} cost ${summary.costExcludedCount === 1 ? "value" : "values"} excluded`
+            : "Gross usage cost in USD",
+        },
+      ]
+    : undefined;
+
   return (
-    <section className="metric-grid" aria-label="Selected period metrics">
-      {metrics.map(({ label, icon: Icon, value, detail, title }) => (
-        <Card key={label} className="metric-card">
-          <CardHeader className="metric-top">
-            <CardTitle className="metric-label">{label}</CardTitle>
-            <span className="metric-icon">
-              <Icon size={17} aria-hidden="true" />
-            </span>
-          </CardHeader>
-          <p className="metric-value" title={title}>
-            {value}
-          </p>
-          <p className="metric-detail">{detail}</p>
-        </Card>
-      ))}
-    </section>
+    <dl className="metric-grid" aria-label="Selected period metrics">
+      {tiles.map(({ label, icon: Icon }, index) => {
+        const metric = values?.[index];
+        return (
+          <div key={label} className="metric-card">
+            <dt className="metric-top">
+              <span className="metric-icon">
+                <Icon size={16} aria-hidden="true" />
+              </span>
+              {label}
+            </dt>
+            <dd
+              className="metric-value"
+              title={metric?.title}
+              data-loading={loading || !metric}
+            >
+              <span>{metric?.value ?? "—"}</span>
+              {loading || !metric ? (
+                <Skeleton className="metric-placeholder" aria-hidden="true" />
+              ) : null}
+            </dd>
+            <dd className="metric-detail">
+              {metric?.detail ?? <Skeleton className="h-3 w-28" />}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+});
+
+export function ChartSkeleton() {
+  return (
+    <div className="charts-grid dashboard-section" aria-hidden="true">
+      <Skeleton className="h-72 rounded-xl" />
+      <Skeleton className="h-72 rounded-xl" />
+    </div>
   );
 }
 
@@ -59,16 +91,11 @@ export function DashboardSkeleton() {
   return (
     <div className="dashboard-skeleton" role="status">
       <span className="sr-only">Loading service data…</span>
-      <div className="metric-grid" aria-hidden="true">
-        {["reliability", "traffic", "cost"].map((metric) => (
-          <Card key={metric} className="metric-card">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="mt-4 h-9 w-32" />
-            <Skeleton className="mt-3 h-3 w-32" />
-          </Card>
-        ))}
+      <div aria-hidden="true">
+        <SummaryCards loading />
+        <Skeleton className="mt-6 h-32 rounded-xl" />
+        <ChartSkeleton />
       </div>
-      <Skeleton className="mt-4 h-36" />
     </div>
   );
 }
