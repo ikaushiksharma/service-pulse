@@ -25,7 +25,7 @@ describe("dashboard analytics", () => {
     });
     expect(result.summary.errorRate).toBeCloseTo(0.3785592, 6);
     expect(result.trends.map(({ date }) => date)).toEqual(
-      result.trends.map(({ date }) => date).toSorted(),
+      result.trends.map(({ date }) => date).sort(),
     );
     expect(result.services).toHaveLength(8);
   });

@@ -1,28 +1,26 @@
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "./app.js";
+import { describe, expect, it } from "vitest";
+import handler from "./app.js";
 
 describe("HTTP API", () => {
-  let app: Awaited<ReturnType<typeof createApp>>;
-  beforeAll(async () => {
-    app = await createApp({ serveWeb: false, quiet: true });
-    await app.init();
-  });
-  afterAll(async () => app?.close());
-
-  const get = (path: string) => request(app.getHttpServer()).get(path);
+  const get = (path: string) => request(handler).get(path);
 
   it("serves the historical bounds and all normalized services", async () => {
-    const { status, body } = await get("/api/metadata");
+    const [{ status, body }, dashboard] = await Promise.all([
+      get("/api/metadata"),
+      get("/api/dashboard"),
+    ]);
     expect(status).toBe(200);
+    expect(dashboard.status).toBe(200);
     expect(body.services).toContain("payments-api");
     expect(body.dateRange).toEqual({ min: "2026-10-01", max: "2026-10-30" });
   });
 
   it("allows a separately hosted dashboard to read the API", async () => {
-    const response = await request(app.getHttpServer())
-      .get("/api/metadata")
-      .set("Origin", "https://dashboard.example.com");
+    const response = await get("/api/metadata").set(
+      "Origin",
+      "https://dashboard.example.com",
+    );
     expect(response.status).toBe(200);
     expect(response.headers["access-control-allow-origin"]).toBe("*");
   });

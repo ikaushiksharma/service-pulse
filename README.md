@@ -16,7 +16,10 @@ npm ci && npm start
 
 Open [the dashboard](http://127.0.0.1:3000). Nest serves the compiled dashboard and REST API from the same port. There are no application credentials or services to configure. Set `HOST` and `PORT` if you need to change the default address.
 
-For separate Vercel deployments, set `VITE_API_ORIGIN` in the web project to the API project's public production origin, for example `https://your-api.vercel.app`, without an `/api` suffix. Use the actual domain listed in the API project's deployment, rather than its Vercel dashboard URL. Apply the variable to the required environments and redeploy the web project because Vite embeds it at build time. If unset, the frontend requests `/api` on its own origin, as in local development. The read-only API allows cross-origin GET requests.
+### Vercel deployment
+
+- **API** — Use the NestJS framework preset with `apps/api` as the root directory. Enable **Include source files outside of the Root Directory** so Vercel can access the shared contracts and dataset. Use `npm exec -- turbo run build --filter=@service-pulse/api` as the build command so Turbo builds the contracts first. Check the deployment at `https://service-pulse-api.vercel.app/api/metadata`.
+- **Web** — Use the Vite preset with `apps/web` as the root directory and `dist` as the output directory. Set `VITE_API_ORIGIN=https://service-pulse-api.vercel.app` in the web project's production environment and redeploy. Vite embeds this value at build time and appends the API routes to it at runtime. If the variable is unset, the frontend requests `/api` on its own origin. The read-only API allows cross-origin GET requests.
 
 For development, run `npm run dev` and open [Vite](http://localhost:5173). Vite proxies `/api` to Nest on port 3001. The API rebuilds and restarts when its source changes.
 
