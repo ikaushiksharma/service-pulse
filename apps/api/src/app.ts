@@ -13,6 +13,7 @@ export async function createApp(options: {
     logger: options.quiet ? false : undefined,
   });
   app.disable("x-powered-by");
+  app.enableCors({ origin: "*", methods: ["GET"] });
   if (options.serveWeb) {
     app.useStaticAssets(fileURLToPath(webAssetsPath));
   }

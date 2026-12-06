@@ -6,7 +6,8 @@ import type {
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
 async function fetchApi<T>(url: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal });
+  const origin = import.meta.env.VITE_API_ORIGIN?.trim().replace(/\/+$/, "") ?? "";
+  const response = await fetch(`${origin}${url}`, { signal });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(

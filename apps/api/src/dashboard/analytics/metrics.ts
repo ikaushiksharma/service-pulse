@@ -7,7 +7,7 @@ export function errorRate(errors: number, requests: number): number | null {
 
 export function median(values: number[]): number | null {
   if (!values.length) return null;
-  const ordered = values.toSorted((a, b) => a - b);
+  const ordered = [...values].sort((a, b) => a - b);
   const middle = Math.floor(ordered.length / 2);
   return ordered.length % 2
     ? ordered[middle]

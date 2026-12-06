@@ -19,6 +19,14 @@ describe("HTTP API", () => {
     expect(body.dateRange).toEqual({ min: "2026-10-01", max: "2026-10-30" });
   });
 
+  it("allows a separately hosted dashboard to read the API", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/api/metadata")
+      .set("Origin", "https://dashboard.example.com");
+    expect(response.status).toBe(200);
+    expect(response.headers["access-control-allow-origin"]).toBe("*");
+  });
+
   it("returns a filtered result and a valid empty result", async () => {
     const filtered = await get(
       "/api/dashboard?service=search&from=2026-10-30&to=2026-10-30&search=AP-SOUTHEAST",
