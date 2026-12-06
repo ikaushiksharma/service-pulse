@@ -27,11 +27,11 @@ export function buildDashboard(
   );
   const selected = scoped.filter((row) => row.date >= from && row.date <= to);
   const comparison = comparisonDates(filters, dataset.metadata.dateRange);
-  const history = Map.groupBy(scoped, serviceKey);
+  const history = groupRecords(scoped, serviceKey);
   const services: ServiceSummary[] = [];
   const insights: ServiceInsight[] = [];
 
-  for (const [key, records] of Map.groupBy(selected, serviceKey)) {
+  for (const [key, records] of groupRecords(selected, serviceKey)) {
     const latestRecord = records[records.length - 1];
     const { trend, insight } = compareService(
       history.get(key) ?? [],
@@ -77,7 +77,7 @@ function dailyTrends(
   from: string,
   to: string,
 ): DailyTrend[] {
-  const byDate = Map.groupBy(records, (row) => row.date);
+  const byDate = groupRecords(records, (row) => row.date);
   const trends: DailyTrend[] = [];
   for (let date = from; date <= to; date = shiftDate(date, 1)) {
     const rows = byDate.get(date) ?? [];
@@ -94,4 +94,18 @@ function dailyTrends(
     if (date === to) break;
   }
   return trends;
+}
+
+function groupRecords(
+  records: UsageRecord[],
+  keyFor: (record: UsageRecord) => string,
+): Map<string, UsageRecord[]> {
+  const groups = new Map<string, UsageRecord[]>();
+  for (const record of records) {
+    const key = keyFor(record);
+    const group = groups.get(key);
+    if (group) group.push(record);
+    else groups.set(key, [record]);
+  }
+  return groups;
 }
