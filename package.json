@@ -1,0 +1,22 @@
+{
+  "name": "service-pulse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.19.1",
+  "engines": { "node": "^22.13.0 || >=24.0.0" },
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "start": "npm run build && node apps/api/dist/main.js",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "biome lint apps packages",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.16",
+    "turbo": "2.9.16",
+    "typescript": "5.9.3"
+  }
+}
