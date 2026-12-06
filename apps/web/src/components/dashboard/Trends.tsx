@@ -65,7 +65,7 @@ function TrendChart({
   }
   return (
     <div className="plot">
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+      <ResponsiveContainer width="100%" height={185} minWidth={0}>
         <LineChart
           data={data}
           margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
@@ -113,9 +113,12 @@ function TrendChart({
             }}
           />
           {series.map((line) => {
-            const lonePoint =
-              data.filter((point) => point.values[line.key] != null).length ===
-              1;
+            const hasIsolatedPoints = data.some(
+              (point, index) =>
+                point.values[line.key] != null &&
+                data[index - 1]?.values[line.key] == null &&
+                data[index + 1]?.values[line.key] == null,
+            );
             return (
               <Line
                 key={line.key}
@@ -126,7 +129,7 @@ function TrendChart({
                 strokeWidth={2}
                 strokeDasharray={line.dashed ? "5 4" : undefined}
                 connectNulls={false}
-                dot={lonePoint ? { r: 3 } : false}
+                dot={hasIsolatedPoints ? { r: 3 } : false}
                 activeDot={{ r: 4 }}
                 isAnimationActive={false}
               />
