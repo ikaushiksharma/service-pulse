@@ -4,6 +4,8 @@ Service Pulse is the first page an operations lead opens to review traffic, reli
 
 ![Service Pulse showing the 30-day summary, the search alert, and daily trends](docs/dashboard.png)
 
+[View the dark theme](docs/dashboard-dark.png).
+
 ## Quick start
 
 Use Node.js 22.13+ on the 22.x line, 24.x, or 26+. Run this from the repository root.
@@ -20,7 +22,8 @@ For development, run `npm run dev` and open [Vite](http://localhost:5173). Vite 
 
 - Start with request volume, traffic-weighted error rate, and valid usage cost.
 - Review the highest-priority alert and its two comparison windows. **Investigate** narrows the charts, cards, and table to that service. The alert includes the latest daily reading when available.
-- Combine service, inclusive date bounds, and case-insensitive service or region search. The 7-, 14-, and 30-day presets end on the dataset’s most recent date.
+- Combine service, inclusive date bounds from the calendar pickers, and case-insensitive service or region search. The 7-, 14-, and 30-day presets end on the dataset’s most recent date.
+- Use the theme switch in the header to choose light or dark. Service Pulse follows your system appearance until you choose a mode, then saves that choice in your browser.
 - Compare daily error rates and per-service daily p95, sort the service table, or expand **Data quality** for the whole-source audit. Missing values appear as gaps in the chart and as unavailable values in the table.
 
 ## Architecture and API
@@ -92,7 +95,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Playwright checks DOM continuity during delayed requests, cache reuse, request cancellation, search debouncing, error recovery, keyboard-operated dropdowns, and layout at 390 px. The screenshot was taken from the running app.
+Playwright checks DOM continuity during delayed requests, cache reuse, request cancellation, search debouncing, error recovery, keyboard-operated dropdowns and calendars, timezone-safe date filtering, persisted theme preferences, and layout at 390 px. The screenshot was taken from the running app.
 
 ## Codex use and next improvement
 

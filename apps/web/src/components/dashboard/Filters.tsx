@@ -6,6 +6,7 @@ import {
 import { RotateCcw, Search } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -93,24 +94,24 @@ export function DashboardFilters({
         </Field>
         <Field className="filter-field" data-invalid={!!invalid}>
           <FieldLabel htmlFor={`${id}-from`}>Start date</FieldLabel>
-          <Input
+          <DatePicker
             id={`${id}-from`}
-            type="date"
-            aria-invalid={!!invalid}
-            aria-describedby={invalid ? `${id}-invalid` : undefined}
+            label="Start date"
+            invalid={!!invalid}
+            errorId={invalid ? `${id}-invalid` : undefined}
             value={filters.from}
-            onChange={(event) => onChange({ from: event.target.value })}
+            onChange={(from) => onChange({ from })}
           />
         </Field>
         <Field className="filter-field" data-invalid={!!invalid}>
           <FieldLabel htmlFor={`${id}-to`}>End date</FieldLabel>
-          <Input
+          <DatePicker
             id={`${id}-to`}
-            type="date"
-            aria-invalid={!!invalid}
-            aria-describedby={invalid ? `${id}-invalid` : undefined}
+            label="End date"
+            invalid={!!invalid}
+            errorId={invalid ? `${id}-invalid` : undefined}
             value={filters.to}
-            onChange={(event) => onChange({ to: event.target.value })}
+            onChange={(to) => onChange({ to })}
           />
         </Field>
       </FieldGroup>

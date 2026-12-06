@@ -29,17 +29,17 @@ import {
 import { latency, longDate, rate, count, shortDate } from "@/lib/format";
 
 const colors = [
-  "#3268d4",
-  "#a44825",
-  "#137d68",
-  "#8751a0",
-  "#aa6a0f",
-  "#007f9e",
-  "#b34468",
-  "#536780",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
+  "var(--chart-8)",
 ];
-const comparisonColor = "#b43d50";
-const fleetColor = "#385dcb";
+const comparisonColor = "var(--chart-comparison)";
+const fleetColor = "var(--chart-fleet)";
 const idOf = ({ service, region }: ServiceIdentity) => `${service}/${region}`;
 
 interface Series {
@@ -118,7 +118,8 @@ const TrendChart = memo(function TrendChart({
               borderColor: "var(--border)",
               borderRadius: 9,
               background: "var(--card)",
-              boxShadow: "0 4px 16px #18223b13",
+              color: "var(--card-foreground)",
+              boxShadow: "0 4px 16px var(--shadow-soft)",
               fontSize: 12,
             }}
           />

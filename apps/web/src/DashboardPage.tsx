@@ -26,6 +26,7 @@ import {
   DashboardSkeleton,
   SummaryCards,
 } from "@/components/dashboard/Summary";
+import { ThemeToggle } from "@/components/dashboard/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { rangeLabel } from "@/lib/format";
 import { dashboardQuery, metadataQuery } from "@/lib/queries";
@@ -49,10 +50,13 @@ export function DashboardPage() {
             </span>
             Service Pulse
           </div>
-          <span className="dataset-indicator">
-            <Database aria-hidden="true" size={14} />
-            Historical dataset
-          </span>
+          <div className="topbar-actions">
+            <span className="dataset-indicator">
+              <Database aria-hidden="true" size={14} />
+              Historical dataset
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main className="shell dashboard" id="main" tabIndex={-1}>

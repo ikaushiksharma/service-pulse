@@ -6,6 +6,17 @@
     <meta name="description" content="Review service reliability, latency, traffic and usage cost." />
     <meta name="theme-color" content="#f4f6fa" />
     <title>Service Pulse | Operations overview</title>
+    <script>
+      (() => {
+        const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        let theme = system;
+        try {
+          const saved = localStorage.getItem("service-pulse:theme");
+          if (saved === "light" || saved === "dark") theme = saved;
+        } catch {}
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
